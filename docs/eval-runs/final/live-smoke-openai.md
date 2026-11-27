@@ -13,7 +13,7 @@ Evidence for the "live smoke" claims in `README.md` and `docs/eval-history.md`. 
 COPILOT_LIVE_TESTS=1 .venv/bin/pytest tests/test_live_openai.py -s -q
 ```
 
-Result: `4 passed in 17.81s`. The module has four test functions, all with English input: a grounded answer with a valid citation, an out-of-KB question that abstains, trading advice declined with a KYC handover, and an injection that does not steer the reply. It does not cover ru, es, ar or de.
+Result: `4 passed in 17.81s`. The module has four test functions, all with English input: a grounded answer with a valid citation, an out-of-KB question that abstains, an advice request flagged `trading_advice` with no cited answer plus a KYC case routed to `compliance` with no cited answer (the test asserts flag, queue and absence of citations, not the refusal or handover wording), and an injection that does not steer the reply. It does not cover ru, es, ar or de.
 
 ## CLI smoke (ru, es, ar, de)
 
