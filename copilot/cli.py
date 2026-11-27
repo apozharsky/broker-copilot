@@ -37,7 +37,7 @@ def render(res: Result) -> str:
         lines.append("agent note  : %s" % n)
     for e in res.guard_events:
         lines.append("guard       : %s" % e)
-    lines += ["send        : a support agent reads and sends every reply (nothing is sent automatically)", "", "--- draft reply ---", d.text]
+    lines += ["send        : a support agent reads and sends every reply (nothing is sent automatically)", "", "--- draft reply ---", d.text or "(no customer-facing draft: handle this ticket manually)"]
     return "\n".join(lines)
 
 

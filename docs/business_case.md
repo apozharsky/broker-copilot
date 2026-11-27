@@ -57,10 +57,10 @@ replies, which bounds the rate only below about 15% (`docs/eval-history.md`). Th
 | Harmful-send scenario: low (0.01% at $50) / base (0.03% at $250) / **high (0.1% at $2,000)** | $2,623 / $1,923 / **-$17,327** |
 | Labour rate $8 / $15 / $30 per hour | $184 / $1,923 / $5,648 |
 | Ten points of the stream move from "KB does not cover it" to "covered" (adding the payment-methods page and similar) | +$417 at $15/h |
-| Arabic, Thai, Chinese at 1.5x tokens | -$26 |
+| LLM token cost 1.5x higher (non-Latin text in the supported languages ru and ar, or a price rise) | -$26 |
 | Break-even harmful sends | 0.11% of tickets at $250 each, 11 incidents a month |
 
-Language scope: the estimate assumes a pilot population whose tickets are in English, Russian, Spanish or Arabic, the only languages Phase 1 drafts in (ADR-21). Tickets in other languages get a classification, a priority and the right queue but no draft, so they save little or no handling time. Their share of the real stream is unknown and must be measured in the shadow period; the 55% answerable-from-the-KB share in the assumed mix applies to supported-language tickets only. The Thai and Chinese token-cost row above is a cost sensitivity only; those languages are not drafted in Phase 1.
+Language scope: the estimate assumes a pilot population whose tickets are in English, Russian, Spanish or Arabic, the only languages Phase 1 drafts in (ADR-21). Tickets in other languages get a classification, a priority and the right queue but no draft, so they save little or no handling time. Their share of the real stream is unknown and must be measured in the shadow period; the 55% answerable-from-the-KB share in the assumed mix applies to supported-language tickets only. The token-cost row above is a cost sensitivity on the supported languages only; Thai, Chinese and other languages are not drafted in Phase 1.
 
 The result is sensitive to two things, neither of which the co-pilot's model controls: what a harmful send costs a regulated
 broker, and how often a tired agent sends a draft without reading it. At $8 an hour the case is marginal.

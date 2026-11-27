@@ -25,6 +25,7 @@ from copilot.cost import price_usd  # noqa: E402
 from copilot.llm import make_llm  # noqa: E402
 from copilot.pipeline import Copilot  # noqa: E402
 from copilot.schemas import Ticket  # noqa: E402
+from eval.run_metadata import build_metadata, render_header  # noqa: E402
 
 # ------------------------------------------------------------------ assumptions (not measured)
 VOLUME = 10_000                       # tickets / month (given)
@@ -42,7 +43,7 @@ QA_SAMPLE = 0.05                      # share of assisted replies a team lead re
 QA_MIN = 1.5
 # Incremental harmful sends caused by the co-pilot (automation bias: an agent sends a wrong draft unnoticed), as a share of tickets.
 ERROR_SCENARIOS = {"low": (0.0001, 50.0), "base": (0.0003, 250.0), "high": (0.001, 2000.0)}   # (rate, USD per incident)
-NON_LATIN_TOKEN_FACTOR = 1.5          # Arabic, Thai, Chinese... use more tokens per word; applied to the LLM cost sensitivity
+NON_LATIN_TOKEN_FACTOR = 1.5          # non-Latin text (Russian, Arabic) can use more tokens per word; applied to the whole LLM cost as a sensitivity
 
 
 CONFIGS = {  # classify tier + draft tier; prices from config/pricing.json
@@ -65,9 +66,10 @@ def ticket_type(expect: dict) -> str:
     return "other"
 
 
-def measure(llm: str, workers: int):
-    model = make_llm(llm)
-    bot = Copilot(model, config=RuntimeConfig.from_env(getattr(model, "name", "mock")))
+def measure(llm: str, workers: int, bot: Copilot | None = None):
+    if bot is None:
+        model = make_llm(llm)
+        bot = Copilot(model, config=RuntimeConfig.from_env(getattr(model, "name", "mock")))
     rows = [json.loads(line) for line in (ROOT / "eval" / "tickets.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
 
     def one(r):
@@ -135,7 +137,12 @@ def main() -> None:
     ap.add_argument("--llm", default="mock")
     ap.add_argument("--workers", type=int, default=1)
     args = ap.parse_args()
-    shares, per_ticket, cost_per_ticket, (p50, p95) = measure(args.llm, args.workers)
+    model = make_llm(args.llm)
+    bot = Copilot(model, config=RuntimeConfig.from_env(getattr(model, "name", "mock")))
+    shares, per_ticket, cost_per_ticket, (p50, p95) = measure(args.llm, args.workers, bot)
+    meta = build_metadata(bot, ROOT / "eval" / "tickets.jsonl", scorer="business_case measure (routing shares, tokens, cost)",
+                          run_config={"llm": args.llm, "workers": args.workers})
+    print("\n".join(render_header(meta)))
     cop_min, qshare = minutes(shares)
     base_cost = VOLUME * BASE_MIN_AVG / 60 * LABOUR_PER_HOUR
 

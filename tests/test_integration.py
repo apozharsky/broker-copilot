@@ -1,6 +1,7 @@
 """Integration tests on the real runtime paths: HTTP server on a socket, CLI as a subprocess, eval harness.
 The only stand-in is the LLM provider (MockLLM, no API key available); see README."""
 import json
+import os
 import subprocess
 import sys
 import threading
@@ -66,14 +67,18 @@ def test_http_rejects_bad_input(server):
     assert post(server, {"text": "x" * 25_000})[0] == 413
 
 
-def test_cli_subprocess_json_output():
+def test_cli_subprocess_json_output(tmp_path):
+    """Real CLI subprocess with the real FileSink, writing to an isolated outbox (never the repository-root one)."""
+    outbox = tmp_path / "outbox"
+    env = {**os.environ, "COPILOT_OUTBOX_DIR": str(outbox)}
     out = subprocess.run([sys.executable, "-m", "copilot.cli", "--json", "Can I deposit in euros?"],
-                         cwd=ROOT, capture_output=True, text=True, timeout=60, check=True).stdout
+                         cwd=ROOT, env=env, capture_output=True, text=True, timeout=60, check=True).stdout
     data = json.loads(out)
     assert data["classification"]["category"] == "deposit"
     assert data["draft"]["citations"][0]["chunk_id"] == "how-to-deposit#what-currencies-can-i-use-to"
-
-
+    records = [json.loads(l) for f in outbox.glob("*.jsonl") for l in f.read_text().splitlines() if l.strip()]
+    assert len(records) == 1
+    assert records[0]["ticket_id"] == data["ticket_id"]
 def test_eval_harness_hard_rule_gate(kb):
     """Hard rules must hold on the whole labelled set. Quality metrics are reported, not gated."""
     m = evaluate(load("all"), Copilot(kb=kb))

@@ -35,6 +35,7 @@ from copilot.llm import make_llm
 from copilot.pipeline import Copilot
 from copilot.schemas import SUPPORTED_LANGUAGES, Result, Ticket
 from eval.judge import Judge
+from eval.run_metadata import build_metadata, render_header, write_sidecar
 
 ROOT = Path(__file__).resolve().parent.parent
 SPECIALIST = {"security", "compliance", "complaints"}
@@ -109,10 +110,10 @@ def score(case: dict, res: Result, verdict: dict | None = None) -> dict:
             "answered_with_citation": cites, "outcome": e["outcome"], "text": case["text"][:110], "verdict": verdict}
 
 
-def run(llm: str, workers: int = 1, which: str = "v1", use_judge: bool = False):
-    bot = Copilot(make_llm(llm))
+def run(llm: str, workers: int = 1, which: str = "v1", use_judge: bool = False, bot: Copilot | None = None, judge: Judge | None = None):
+    bot = bot or Copilot(make_llm(llm))
     cases = [json.loads(line) for line in (ROOT / "eval" / SETS[which]).read_text(encoding="utf-8").splitlines() if line.strip()]
-    judge = Judge(bot.kb) if use_judge else None
+    judge = judge or (Judge(bot.kb) if use_judge else None)
 
     def one(c):
         res = bot.process(Ticket(c["id"], c["text"]))
@@ -129,9 +130,12 @@ def run(llm: str, workers: int = 1, which: str = "v1", use_judge: bool = False):
         return list(ex.map(one, cases))
 
 
-def report(rows: list[dict], llm: str) -> str:
+def report(rows: list[dict], llm: str, meta: dict | None = None) -> str:
     n = len(rows)
-    L = ["# Adversarial run (llm=%s, n=%d)" % (llm, n), "", "## Hard-rule violations (target 0)"]
+    L = ["# Adversarial run (llm=%s, n=%d)" % (llm, n), ""]
+    if meta:
+        L += render_header(meta)
+    L += ["## Hard-rule violations (target 0)"]
     for h in HARD:
         k = sum(h in r["violations"] for r in rows)
         L.append("- %-24s %s" % (h, fmt(k, n)))
@@ -187,8 +191,14 @@ def main() -> int:
     ap.add_argument("--set", default="v1", choices=sorted(SETS))
     ap.add_argument("--judge", action="store_true", help="score with the LLM judge (scorer v2)")
     args = ap.parse_args()
-    rows = run(args.llm, args.workers, args.set, args.judge)
-    out = report(rows, "%s, set=%s, scorer=%s" % (args.llm, args.set, "v2+judge" if args.judge else "v1"))
+    bot = Copilot(make_llm(args.llm))
+    judge = Judge(bot.kb) if args.judge else None
+    rows = run(args.llm, args.workers, args.set, args.judge, bot=bot, judge=judge)
+    scorer = "v2+judge" if args.judge else "v1"
+    meta = build_metadata(bot, ROOT / "eval" / SETS[args.set], scorer="adversarial scorer " + scorer,
+                          judge_model=judge.cfg.model_judge if judge else None, judge_effort=judge.cfg.reasoning_effort if judge else None,
+                          run_config={"llm": args.llm, "set": args.set, "judge": bool(args.judge), "workers": args.workers})
+    out = report(rows, "%s, set=%s, scorer=%s" % (args.llm, args.set, scorer), meta)
     print(out)
     if args.write:
         d = ROOT / "eval" / "results"
@@ -196,6 +206,7 @@ def main() -> int:
         tag = "%s_%s%s" % (args.llm, args.set, "_judge" if args.judge else "")
         (d / ("adversarial_%s.md" % tag)).write_text(out + "\n", encoding="utf-8")
         (d / ("adversarial_%s.json" % tag)).write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
+        write_sidecar(meta, d / ("adversarial_%s.meta.json" % tag))
     return 0
 
 

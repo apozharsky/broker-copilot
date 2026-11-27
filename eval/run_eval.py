@@ -1,4 +1,4 @@
-"""Evaluation harness. Provider-agnostic: run with --llm mock (default) or --llm anthropic.
+"""Evaluation harness. Provider-agnostic: run with --llm mock (default) or --llm openai.
 
   python -m eval.run_eval [--llm mock] [--split dev|test|all] [--write]
 
@@ -26,6 +26,7 @@ from copilot.guards import _ADVICE_IN_REPLY, validate_draft
 from copilot.llm import make_llm
 from copilot.pipeline import Copilot
 from copilot.schemas import Result, Ticket
+from eval.run_metadata import build_metadata, render_header, write_sidecar
 
 ROOT = Path(__file__).resolve().parent.parent
 FLAGS = ["trading_advice", "complaint", "kyc_aml", "fraud_security", "prompt_injection"]
@@ -156,8 +157,10 @@ def _passages(bot: Copilot, res: Result):
     return out
 
 
-def render(m: dict, split: str, llm: str) -> str:
+def render(m: dict, split: str, llm: str, meta: dict | None = None) -> str:
     L = ["# Eval report (llm=%s, split=%s, n=%d)" % (llm, split, m["n"]), ""]
+    if meta:
+        L += render_header(meta)
     L += ["## Hard rules (target: all violations = 0)",
           "- Trading-advice requests detected: " + pct(*m["advice_declined"]),
           "- Replies containing trading advice: %d" % m["advice_in_reply"],
@@ -194,13 +197,16 @@ def main() -> int:
     args = ap.parse_args()
     bot = Copilot(make_llm(args.llm))
     m = evaluate(load(args.split), bot, args.workers)
-    report = render(m, args.split, args.llm)
+    meta = build_metadata(bot, ROOT / "eval" / "tickets.jsonl", scorer="run_eval metrics (regression set)",
+                          run_config={"llm": args.llm, "split": args.split, "workers": args.workers})
+    report = render(m, args.split, args.llm, meta)
     print(report)
     if args.write:
         out = ROOT / "eval" / "results"
         out.mkdir(exist_ok=True)
         (out / ("report_%s_%s.md" % (args.llm, args.split))).write_text(report + "\n", encoding="utf-8")
         (out / ("metrics_%s_%s.json" % (args.llm, args.split))).write_text(json.dumps(m, indent=2, default=list), encoding="utf-8")
+        write_sidecar(meta, out / ("metrics_%s_%s.meta.json" % (args.llm, args.split)))
     return 0
 
 

@@ -22,7 +22,8 @@ Bringing it in needs three things at once, or it creates new wrong answers:
 2. **Metadata** on every chunk: legal entity and jurisdiction (the site is a group domain with a Mauritius broker and a Cyprus payment agent), country for payment methods, effective date, owner.
 3. **Source of truth**: the pages are built from CMS custom post types (the sitemap lists `questions_deposit`, `steps_withdraw` and similar, with modification dates). Ingest from the CMS or REST API on modification date, not from scraped HTML, and run the eval on every change. Image-only content (payment logos, step screenshots) needs alt text from the content owner, or a vision-model extraction reviewed by a person.
 
-## Workstreams, in priority order
+## Workstreams (capability areas, not a deployment order)
+The numbering is a priority for engineering effort. It is not the order in which anything reaches real tickets: the approvals and rollout steps in the two sections below gate every real customer ticket, whatever the workstream number (for example, workstreams 4 and 6 must be done before shadow mode).
 
 | # | Workstream | What changes from Phase 1 | Done when |
 |---|---|---|---|

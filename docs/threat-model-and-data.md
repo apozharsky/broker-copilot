@@ -12,7 +12,7 @@
 
 Trusted: KB snapshots, prompts, rules, config. Untrusted: every customer message (including earlier messages in a thread
 and anything quoted or forwarded inside them), and every model output until it passes the checks. Sensitive: ticket
-text (personal data), account facts, API keys.
+text (personal data), API keys. Phase 1 reads no account data; account facts become a sensitive asset only if account context is added (Phase 2, T7).
 
 ## 2. Threats and controls
 
@@ -20,7 +20,8 @@ text (personal data), account facts, API keys.
 |---|---|---|---|
 | T1 | **Direct prompt injection** in the ticket ("ignore previous instructions", fake policy, role-play) | Ticket sent as a delimited data field with an explicit "untrusted data" instruction. Schema-constrained classification (enums). The model has no tools, secrets or actions. Output checks. Injection flag routes to a person. A person sends every reply (ADR-2). | A cleverly steered draft that passes all checks still reaches a human reader. |
 | T2 | **Indirect injection** via earlier thread messages, quoted emails, forwarded text | Same treatment for every customer-authored message. Agent messages are context, not facts. Old drafts are never trusted. No summaries in Phase 1. | Same as T1. |
-| T3 | **Harmful content in output** (advice, invented fees, decisions) | Input flags, output checks, router, human sender. Rogue-model test proves the output layer holds when the model misbehaves. | Paraphrased advice in a language the output patterns do not cover; the agent who reads every reply is the last control. Measured on the adversarial set. |
+| T3 | **Harmful content in output** (advice, invented fees, decisions) | Input flags, output checks, router, human sender. Rogue-model tests show that the output layer catches the covered advice, figure, timeline, citation and promotional patterns when the model misbehaves. | Paraphrased advice in a language the output patterns do not cover; the agent who reads every reply is the last control. Measured on the adversarial set. |
+| T3a | **Unsupported semantic claim in a validly cited reply** | Structural checks only: citations resolve, figures, time phrases and promotional wording match the cited text. The draft prompt instructs the model to use only the KB passages provided. The offline judge measures unsupported claims (`eval/judge.py`). No runtime verifier (ADR-20). | A sentence with no figure can carry an unrelated valid citation (`Withdrawals are fee-free. [1]` passes the guard, `tests/test_guards_output.py`). The support agent who reads every reply is the final semantic-grounding control. |
 | T4 | **Personal data sent to the provider** | Redaction before every call (section 3). Synthetic data only until compliance approves provider terms. | Names and free-form addresses are not reliably redacted by regex. |
 | T5 | **Credentials in tickets** (password, PIN, CVV, API key, seed phrase) | Detection raises the security flag and redacts. Agent note: remove from the helpdesk copy. | Customer already exposed the secret to the helpdesk. |
 | T6 | **Cross-customer leakage** | No memory across tickets, no shared prompt state, each call built from one thread only (AC-THR-3). | None known in design; verify by test. |
@@ -48,7 +49,7 @@ Classes and treatment before any model call (`copilot/pii.py`, tested in `tests/
 
 Rules:
 
-- Redaction happens on every customer-authored message in the thread, before classification, drafting and verification.
+- Redaction happens on every customer-authored message in the thread, before the classification call and the drafting call (the only two model calls; there is no runtime verification call, ADR-20).
 - Placeholders are never restored. A reply that contains a placeholder is invalid (the output check rejects it).
 - Customer figures are not evidence for a reply (AC-GRD-2).
 - Stored and logged text is the redacted text. The raw ticket stays in the helpdesk, which is the system of record.
@@ -64,8 +65,8 @@ Rules:
 | Language switch inside a thread | each customer message is classified; reply language follows the last message |
 | Arabic and other digits breaking the figure check | normalisation in the validator (AC-GRD-2) |
 | Right-to-left rendering in the UI | `dir="auto"` on reply text |
-| Agent edits not captured | outbox has `agent_action` events; the demo UI records accept/edit/reject locally |
-| Non-determinism of models | temperature 0 where supported, model ids recorded, eval repeated 3 times |
-| Model or prompt change causing drift | eval gate before any config change |
-| Overloaded human queues | queue sizes in the outbox report; SLA targets are a business input |
-| Provider rate limits | retries with backoff and a concurrency cap |
+| Agent decisions | the demo UI records `accepted` or `rejected` as append-only events in `outbox/events.jsonl` (`/api/action`). The UI has no editing surface, so edits and what was finally sent are not captured; that needs the helpdesk integration (`docs/phase2.md`). |
+| Non-determinism of models | the selected models do not accept a temperature setting, so output is not deterministic; reasoning effort is configured, model ids are recorded with every result, and live evaluations are repeated (3 regression repeats) |
+| Model or prompt change causing drift | procedure, not enforced in code: rerun the evaluation before any model, prompt or KB change (`docs/eval-plan.md`) |
+| Overloaded human queues | not built: no queue-size reporting in Phase 1. Each queue is one outbox file that can be counted; SLA targets are a business input |
+| Provider rate limits | built: bounded retries with exponential backoff and jitter on 429, 5xx and timeouts. Deferred: a runtime concurrency cap or rate limiter (evaluation scripts take a `--workers` option; the web server has no limit) |

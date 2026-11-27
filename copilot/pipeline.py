@@ -77,6 +77,10 @@ class Copilot:
         info = getattr(self.llm, "model_info", lambda: {})()
         return {"kb": "sha256:" + kb_hash, "prompts": "sha256:" + prompt_hash, "models": info, "kb_mode": self.config.kb_mode}
 
+    @property
+    def versions(self) -> dict:
+        """KB hash, prompt hash, model ids and KB mode of this instance (also stored in every result)."""
+        return dict(self._versions)
     # ------------------------------------------------------------------ main entry
     def process(self, ticket: Ticket) -> Result:
         result = self._process(ticket)
@@ -255,7 +259,8 @@ class Copilot:
 
     def _unsupported_language(self, ticket: Ticket, cls: Classification, red_ticket: Ticket, events: list[str], usage: list[Usage],
                               redaction_info: dict, message_key: str, secret_found: bool, window) -> Result:
-        """Fixed internal holding result: no KB retrieval, no draft call, no customer-facing text, no translation.
+        """Fixed internal holding result: no KB retrieval, no draft call, empty draft.text (nothing copyable), no translation.
+        The explanation lives only in agent_notes and guard_events.
         Specialist flags keep their queue (the router checks them first); everything else goes to agent_manual."""
         code = cls.language if re.fullmatch(r"[a-z]{2,3}", cls.language) else "unrecognised"
         note = "Language '%s' is not supported for Phase 1 drafting; route to a language-capable support agent." % code
@@ -265,7 +270,7 @@ class Copilot:
         if window.history_truncated:
             notes.append("Earlier messages were cut to fit the context window.")
         events.append(note)
-        draft = Draft("[No customer-facing draft: %s]" % note, [], abstained=True, abstain_reason="unsupported_language", agent_notes=notes)
+        draft = Draft("", [], abstained=True, abstain_reason="unsupported_language", agent_notes=notes)
         route = decide_route(cls, draft, False, self.router_settings)
         res = Result(ticket.ticket_id, cls, draft, route, events, usage, {"skipped": True, "reason": "unsupported_language"}, None,
                      redaction_info, {}, message_key)

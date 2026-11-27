@@ -22,8 +22,24 @@ review or specialist routing. Automatic sending is deferred until a production p
 1. This README (decisions and evidence below).
 2. `docs/business_case.md`: is it worth running, and which configuration.
 3. `docs/eval-history.md` (every run, first runs unedited) and `docs/eval-plan.md` (protocol).
-4. `docs/phase2.md`: what is deferred and the order production needs it in.
+4. `docs/phase2.md`: what is deferred, the gates before real tickets, and the rollout order.
 5. The implementation (`copilot/`) and tests (`tests/`); `docs/spec.md` maps acceptance criteria to both.
+
+## Agentic development
+
+I built this with Kiro as the coding agent, within the 3–5 hour timebox.
+
+**What the agent did:** implemented the pipeline, guards, router, mock provider, tests and evaluation harness, drafted the documentation, and generated both adversarial sets (`eval/adversarial.jsonl`, `eval/adversarial_v2.jsonl`).
+
+**What I decided:** the scope and every design decision recorded in `docs/adr.md`. That includes assist-only with a person sending every reply, the four-page KB, handover-only replies for complaints, the model roles after the bake-off, and the four drafting languages.
+
+**What I checked:** I reviewed the agent's output against the assignment and the decision records. The evidence is in `docs/eval-history.md`, with the first runs left unedited. The adversarial sets were written by models and checked by script; I read only a handful of the cases.
+
+**Where agent output failed and changed the design:**
+- The first mock run failed 24/60 on adversarial v1, which led to the hard-rule backstops and the uncertainty-goes-to-a-person rule.
+- A live run answered complaints with grounded KB facts (4/60 on v2), so complaints became handover-only (ADR-16).
+
+Agent output is not evidence by itself. Claims in this repository point to code, tests or recorded runs.
 
 ## Core decisions (details in `docs/adr.md`)
 
@@ -74,7 +90,7 @@ $15/h, payback 8 months, break-even about 3,400 tickets a month; it turns negati
 ## Built, and deferred
 
 - **Built:** classification, grounded drafting with citations or abstention, hard-rule guards, routing to six queues, PII redaction, provider fallback (retries, repair, per-ticket model-cost budget, kill switch), append-only outbox, CLI, demo web UI, evaluation harness.
-- **Deferred (`docs/phase2.md`, in the order production needs it):** data and provider approvals, authenticated helpdesk integration, shadow mode and pilot, account context for the agent, retrieval for a larger KB, automatic sending.
+- **Deferred (`docs/phase2.md`):** first the gates before any real ticket (data and provider approvals, authenticated helpdesk integration, shadow mode and pilot); then capability workstreams (larger-KB retrieval, account context for the agent, which also needs its own data-governance approval); automatic sending only after a production pilot.
 - **Demo UI:** shows the draft with `Copy draft`, `Mark accepted` and `Rejected` buttons. It sends nothing, has no editing surface and no authentication; the buttons only write a feedback event to the outbox.
 
 ## What is mocked, and what is not tested
@@ -84,6 +100,7 @@ $15/h, payback 8 months, break-even about 3,400 tickets a month; it turns negati
 - The judge is an OpenAI model judging OpenAI output; blind spots overlap.
 - The two adversarial sets were written by models and checked by script; a person read only a handful of cases.
 - No test against a real helpdesk; the web UI has no authentication and is meant for a laptop.
+- Runtime checks are structural (citations resolve, figures and time phrases come from the cited text, no promotional wording). They do not prove that a cited passage supports the sentence: `Withdrawals are fee-free. [1]` on an unrelated citation passes. The support agent who reads every reply is the final control for that, and the offline judge measures it (AC-GRD-4).
 - Business-case inputs (agent minutes, ticket mix, incident cost, labour rate) are assumptions.
 
 ## Known costs of the safety choices

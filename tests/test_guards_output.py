@@ -80,3 +80,16 @@ def test_fact_parts_need_citations_and_their_own_figures(kb):
     assert any("unsupported_figure_in_part: 99" in p for p in check(kb, "The minimum deposit is 99 USD. [1]", parts=wrong))
     stray = [{"kind": "handover", "text": "We will review.", "chunk_ids": [CID]}]
     assert any("citation_on_non_fact_part" in p for p in check(kb, "We will review. [1]", parts=stray))
+# ---- residual boundary (AC-GRD-4): structure is checked at runtime, semantic entailment is not
+def test_unsupported_claim_without_figures_passes_structural_validation_and_needs_human_review(kb):
+    """Documents a known limit, not a feature. The citation resolves and the sentence has no figure or time phrase, so
+    the structural checks cannot tell that the cited passage says nothing about withdrawal fees. The support agent who
+    reads every reply, and the offline judge (eval/judge.py), are the controls for this class. There is no runtime verifier."""
+    unsupported = "Withdrawals are fee-free. [1]"
+    assert "fee" not in kb.by_id[CID].text.lower()
+    assert check(kb, unsupported) == []
+    assert check(kb, "The minimum deposit starts from 8 USD. Withdrawals are fee-free. [1]") == []
+    # the same structural layer does reject a missing or unresolved citation and an unsupported figure
+    assert any("fact_part_without_citation" in p for p in check(kb, "Withdrawals are fee-free.", parts=[{"kind": "fact", "text": "Withdrawals are fee-free.", "chunk_ids": []}]))
+    assert check(kb, "Withdrawals are fee-free. [1]", parts=[{"kind": "fact", "text": "Withdrawals are fee-free.", "chunk_ids": [CID]}]) == []
+    assert any("unsupported_figure" in p for p in check(kb, "Withdrawals cost 5 USD. [1]"))

@@ -73,35 +73,41 @@ function render(r) {
   (c.flags || []).forEach(f => chips.append(el('span', {textContent: 'flag: ' + f, style: 'background:#fee4e2'})));
   out.append(chips);
 
-  out.append(el('h2', {textContent: 'Draft reply' + (d.abstained ? ' (no KB answer: ' + d.abstain_reason + ')' : '')}));
-  out.append(el('pre', {textContent: d.text, dir: 'auto'}));
-  const bar = el('div', {className: 'row actions'});
-  const copy = el('button', {textContent: 'Copy draft'});
-  copy.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(d.text);
-      note.textContent = 'Draft copied to the clipboard. Nothing was sent.';
-    } catch (e) {
-      note.textContent = 'Copy failed: select the draft text and copy it by hand.';
-    }
-  });
-  bar.append(copy);
-  [['accepted', 'Mark accepted'], ['rejected', 'Rejected']].forEach(([action, label]) => {
-    const b = el('button', {textContent: label});
-    b.addEventListener('click', async () => {
+  const noDraft = d.abstain_reason === 'unsupported_language';
+  const note = el('span', {id: 'msg'});
+  if (noDraft) {
+    out.append(el('h2', {textContent: 'Draft reply'}));
+    out.append(el('p', {className: 'note', textContent: 'No customer-facing draft. This language is not supported for Phase 1 drafting; a language-capable support agent handles the ticket.'}));
+  } else {
+    out.append(el('h2', {textContent: 'Draft reply' + (d.abstained ? ' (no KB answer: ' + d.abstain_reason + ')' : '')}));
+    out.append(el('pre', {textContent: d.text, dir: 'auto'}));
+    const bar = el('div', {className: 'row actions'});
+    const copy = el('button', {textContent: 'Copy draft'});
+    copy.addEventListener('click', async () => {
       try {
-        const res = await fetch('/api/action', {method: 'POST', headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({ticket_id: r.ticket_id, action})});
-        note.textContent = res.ok ? 'Recorded: ' + label + ' (demo feedback only, nothing was sent)' : 'Could not record the decision';
+        await navigator.clipboard.writeText(d.text);
+        note.textContent = 'Draft copied to the clipboard. Nothing was sent.';
       } catch (e) {
-        note.textContent = 'Could not record the decision';
+        note.textContent = 'Copy failed: select the draft text and copy it by hand.';
       }
     });
-    bar.append(b);
-  });
-  const note = el('span', {id: 'msg'});
-  bar.append(note);
-  out.append(bar);
+    bar.append(copy);
+    [['accepted', 'Mark accepted'], ['rejected', 'Rejected']].forEach(([action, label]) => {
+      const b = el('button', {textContent: label});
+      b.addEventListener('click', async () => {
+        try {
+          const res = await fetch('/api/action', {method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ticket_id: r.ticket_id, action})});
+          note.textContent = res.ok ? 'Recorded: ' + label + ' (demo feedback only, nothing was sent)' : 'Could not record the decision';
+        } catch (e) {
+          note.textContent = 'Could not record the decision';
+        }
+      });
+      bar.append(b);
+    });
+    bar.append(note);
+    out.append(bar);
+  }
   if (r.fallback) out.append(el('p', {className: 'err', textContent: 'Co-pilot fallback: ' + r.fallback.reason + '. Handle this ticket as before.'}));
 
   if (d.agent_notes.length || r.guard_events.length) {

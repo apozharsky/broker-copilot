@@ -90,3 +90,5 @@ a hard-rule metric on `regression` or `adversarial` is above zero, or when cost 
 ## 8. What the mock numbers mean
 
 Mock results test plumbing, guards and the router. Quality claims come only from live runs. Reports state the provider and model ids.
+
+Every report (`eval.run_eval`, `eval.run_adversarial`, `scripts/business_case.py`) opens with a `Run metadata` block. The two eval runners also save it as `*.meta.json` when run with `--write`; `scripts/business_case.py` only prints it to stdout and writes no sidecar (`eval/run_metadata.py`): Git revision (the commit SHA, or `uncommitted` when the working tree differs from HEAD, with the base commit), UTC timestamp, KB hash, prompt hash, model ids by role, KB mode, supported drafting languages, scorer and judge model, dataset file with SHA-256, command and configuration. A live result counts as evidence for a revision only when the metadata names a commit SHA, not `uncommitted`.

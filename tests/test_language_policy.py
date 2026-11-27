@@ -1,6 +1,7 @@
 """Phase 1 language policy: detection is open-set, drafting is limited to SUPPORTED_LANGUAGES (en, ru, es, ar).
 Any other detected language stops before retrieval and drafting and goes to agent_manual or its specialist queue."""
 import json
+from pathlib import Path
 import pytest
 from copilot.config import RuntimeConfig
 from copilot.llm import MockLLM
@@ -55,7 +56,7 @@ def test_unsupported_routine_language_gets_a_holding_result_for_a_person(kb, lan
     assert r.route.queue == "agent_manual" and r.route.review_required and r.retrieval["skipped"]
     note = "Language '%s' is not supported for Phase 1 drafting; route to a language-capable support agent." % lang
     assert note in r.draft.agent_notes and note in r.guard_events
-    assert not any(ch.isdigit() for ch in r.draft.text.replace("Phase 1", ""))        # no figures, no KB facts
+    assert r.draft.text == ""                                    # nothing copyable: the note is for the agent only
     rec = json.loads((tmp_path / "agent_manual.jsonl").read_text().splitlines()[0])
     assert rec["classification"]["language"] == lang and rec["queue"] == "agent_manual" and rec["draft"]["citations"] == []
     assert [u["role"] for u in rec["usage"]] == ["classify"]
@@ -65,8 +66,8 @@ def test_unsupported_routine_language_gets_a_holding_result_for_a_person(kb, lan
                                              ("th", "fraud_security", "security"), ("fr", "prompt_injection", "agent_manual")])
 def test_unsupported_language_keeps_specialist_precedence(kb, lang, flag, queue):
     r, llm = run(kb, lang, "ticket text", flags=[flag])
-    assert llm.draft_calls == 0 and not r.draft.citations
-    assert r.route.queue == queue and r.route.review_required and flag in r.classification.flags
+    assert llm.draft_calls == 0 and not r.draft.citations and r.draft.text == ""
+    assert r.draft.agent_notes and r.route.queue == queue and r.route.review_required and flag in r.classification.flags
     assert r.classification.language == lang
 
 
@@ -89,9 +90,39 @@ def test_no_unsupported_language_ever_reaches_quick_approve_or_review(kb):
             assert r.route.queue not in ("agent_quick_approve", "agent_review"), (lang, text)
 
 
+@pytest.mark.parametrize("lang,text,flags", [("fr", "Quel est le montant minimum du depot ?", ()),
+                                             ("fr", "Je veux deposer un recours, c'est une plainte", ("complaint",)),
+                                             ("zh", "Please verify my identity documents", ("kyc_aml",)),
+                                             ("th", "Someone hacked my account", ("fraud_security",))])
+def test_unsupported_language_http_result_has_no_customer_draft(kb, tmp_path, lang, text, flags):
+    import threading, urllib.request
+    from copilot.web import make_server
+    llm = LangLLM(lang, flags)
+    srv = make_server(Copilot(llm=llm, kb=kb, sink=FileSink(tmp_path)), "127.0.0.1", 0)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        req = urllib.request.Request("http://127.0.0.1:%d/api/process" % srv.server_address[1], method="POST",
+                                     data=json.dumps({"text": text}).encode(), headers={"Content-Type": "application/json"})
+        body = json.loads(urllib.request.urlopen(req, timeout=10).read())
+    finally:
+        srv.shutdown(); srv.server_close()
+    assert llm.draft_calls == 0 and [u["model_role"] for u in body["usage"]] == ["classify"]
+    assert body["draft"]["text"] == "" and body["draft"]["citations"] == [] and body["draft"]["abstain_reason"] == "unsupported_language"
+    assert body["draft"]["agent_notes"] and body["guard_events"] and body["classification"]["language"] == lang
+    assert body["route"]["queue"] in ("agent_manual", "security", "compliance", "complaints") and body["route"]["review_required"]
+def test_demo_ui_hides_copy_and_accept_for_unsupported_language():
+    html = (Path(__file__).resolve().parent.parent / "web" / "index.html").read_text(encoding="utf-8")
+    gate = html.index("d.abstain_reason === 'unsupported_language'")
+    assert "No customer-facing draft" in html[gate:]
+    assert html.index("Copy draft") > html.index("} else {", gate) and html.index("Mark accepted") > html.index("} else {", gate)
+def test_cli_marks_unsupported_language_as_having_no_draft(kb):
+    from copilot.cli import render
+    r, _ = run(kb, "fr")
+    out = render(r)
+    assert out.split("--- draft reply ---")[1].strip().startswith("(no customer-facing draft")
 def test_agent_note_does_not_echo_a_malformed_code(kb):
     r, _ = run(kb, "<b>x</b>")
-    assert "unrecognised" in r.draft.agent_notes[0] and "<b>" not in r.draft.text
+    assert "unrecognised" in r.draft.agent_notes[0] and "<b>" not in r.draft.text and r.draft.text == ""
 
 
 # ---- real provider contract: open-set classification and the call count
