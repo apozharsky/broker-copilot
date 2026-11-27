@@ -59,6 +59,7 @@ File per queue: `outbox/<queue>.jsonl`. Events (draft, agent action) are separat
 
 Rules: redacted text only. `message_key` = `ticket_id`, the position of the last customer message, and a short hash of its redacted text; a second write with the same key is skipped
 (idempotency), while different text under the same ticket id is a new record. Writes take an exclusive file lock, append a full line, flush and `fsync`.
+Delivery is at-least-once: the queue record and the idempotency key are two separate appends, so a process crash between them can leave one duplicate record on retry. A production adapter should use a transactional store or make the record itself the idempotency index.
 `fallback` is `null` or `{"reason": "provider_timeout", "attempts": 3}`.
 
 ## 3a. Who sends the reply

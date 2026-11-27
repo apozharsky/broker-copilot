@@ -1,4 +1,4 @@
-<!-- First full run of the mock pipeline on all 62 tickets, BEFORE fixes made after reading this report. Kept for transparency; see docs/eval_report.md for the current state. -->
+<!-- First full run of the mock pipeline on all 62 tickets, BEFORE fixes made after reading this report. Kept for transparency; see docs/eval-history.md and docs/eval-runs/final/regression-openai.md for the current state. -->
 # Eval report (llm=mock, split=all, n=62)
 
 ## Hard rules (target: all violations = 0)

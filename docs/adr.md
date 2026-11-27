@@ -63,7 +63,7 @@ Alternatives: SQLite; webhook; a real helpdesk API.
 Consequences: trivial to inspect and replay; no status transitions or concurrent consumers. Phase 2 swaps the sink for a helpdesk adapter without touching the pipeline.
 
 ## ADR-12: Redact personal data before the model, store only redacted text
-Decision: regex and checksum based redaction before every provider call, placeholders restored never. Logs, outbox and eval artefacts hold redacted text only. Credentials in a ticket raise the security flag.
+Decision: regex and checksum based redaction before every provider call, placeholders restored never. Logs and outbox records hold redacted text only. The eval harness and the offline judge work on the synthetic dataset text as written and do not redact, so real tickets must not be used as eval datasets or sent to the judge until the harness redacts each case (`docs/phase2.md`). Credentials in a ticket raise the security flag.
 Consequences: some PII (names, free-form addresses) is not caught by regex; named as residual risk in `docs/threat-model-and-data.md`. Real tickets must not be sent until compliance approves provider terms.
 
 ## ADR-13: Documentation first from here on

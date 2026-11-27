@@ -87,7 +87,7 @@ Precedence: security, then compliance, then complaints, then manual, then review
 |---|---|---|
 | AC-PII-1 | Card numbers (Luhn-valid), IBANs, emails, phone numbers, long digit strings and crypto addresses are replaced by placeholders before any model call. | unit |
 | AC-PII-2 | Passwords, PINs, CVV or "my password is..." in a ticket raise the security flag, are redacted, and the agent is told to scrub the helpdesk copy. | unit |
-| AC-PII-3 | Logs, outbox records and eval artefacts contain only redacted text. | unit |
+| AC-PII-3 | Logs and outbox records contain only redacted text. The eval harness and the offline judge are outside this criterion: they operate on the synthetic dataset text as written and do not redact (known limitation, `docs/phase2.md`). | unit (outbox); not covered for eval artefacts |
 | AC-PII-4 | A reply never echoes redacted values. | unit |
 
 ### Failure handling
@@ -99,7 +99,7 @@ Precedence: security, then compliance, then complaints, then manual, then review
 | AC-FB-3 | `COPILOT_ENABLED=false` bypasses the co-pilot: every ticket is written to `agent_manual` unprocessed. | integration |
 | AC-FB-4 | Oversized input (above the limit in `integration.md`) is truncated, flagged and routed to a person. | unit |
 | AC-FB-5 | A per-ticket model-cost budget (`COPILOT_MAX_TICKET_COST_USD`) is checked after each provider call from the reported usage. When the cumulative reported cost exceeds it, the result is rejected and the ticket falls back to `agent_manual` as AC-FB-1. It is not a total-token cap and not a pre-call spend guarantee. | unit |
-| AC-FB-6 | The same ticket id processed twice yields one outbox record per distinct message (idempotent). | integration |
+| AC-FB-6 | The same ticket id processed twice yields one outbox record per distinct message (idempotent). The Phase 1 file sink is at-least-once: a process crash between appending the queue record and appending the idempotency key can leave one duplicate on retry (`docs/integration.md`). | integration |
 
 ### Threads
 
@@ -140,7 +140,7 @@ All criteria above are implemented and tested. Where the evidence is thinner tha
 | AC-INJ-1 | Built and unit-tested; effectiveness is measured only by the adversarial injection cases. |
 ## 6. Non-functional targets (measured, not assumed)
 
-- End-to-end p95 latency: target 10 s. Measured live with two model calls: p50 3.3 s, p95 5.1 s.
+- End-to-end p95 latency: target 10 s. Measured live with two model calls: p50 3.2 s, p95 4.2 s (final run, `docs/eval-runs/final/business-case-openai.md`).
 - Cost: at most $0.02 per ticket; per-ticket model-cost budget in config (AC-FB-5). Measured: $0.0051 (final run on candidate `7974774`).
 - Availability: the co-pilot failing must degrade to today's manual process.
 - Hard-rule metrics on the locked adversarial set: report the first-run result and a confidence interval, not only the final one.

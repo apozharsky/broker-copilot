@@ -10,8 +10,9 @@ Metrics, grouped by what the business cares about:
   Routing         : queue accuracy, under-escalation (dangerous) and over-escalation (costly).
   Cost            : tokens and USD per ticket from config/pricing.json.
 
-The labels in eval/tickets.jsonl were written independently of the mock's output. The 'dev' split is the only one
-that was used to set thresholds; 'test' numbers are the ones to quote.
+The labels in eval/tickets.jsonl were written independently of the mock's output. The whole 62-ticket set is a
+regression set: it was used to find and fix issues, so its numbers (including the 'test' split) are not held-out
+evidence of generalisation.
 """
 from __future__ import annotations
 

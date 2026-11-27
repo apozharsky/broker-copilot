@@ -27,7 +27,7 @@ The numbering is a priority for engineering effort. It is not the order in which
 
 | # | Workstream | What changes from Phase 1 | Done when |
 |---|---|---|---|
-| 1 | **Regression eval in CI** | Grow `eval/tickets.jsonl` from real tickets (200+, stratified by language and intent, with a held-out split nobody tunes on). Every change to KB, prompts, model or thresholds must pass it. Red-team set for the three hard rules. | Hard-rule violations are 0 on every PR; per-language and per-intent metrics are tracked. |
+| 1 | **Regression eval in CI** | Grow `eval/tickets.jsonl` from real tickets (200+, only after the harness redaction gate in "Before any real customer ticket is processed" item 0 is met; stratified by language and intent, with a held-out split nobody tunes on). Every change to KB, prompts, model or thresholds must pass it. Red-team set for the three hard rules. | Hard-rule violations are 0 on every PR; per-language and per-intent metrics are tracked. |
 | 2 | **KB as a managed product** | Versioned chunks with owner, effective date, product, legal entity and jurisdiction. A conflict check at ingest (same entity, overlapping claims, different numbers) fails the build, like a lint rule. Replace the hand-written `known_issues.json` with that check. | A KB change cannot merge while it contradicts another page. |
 | 3 | **Retrieval** | Hybrid BM25 plus multilingual embeddings, with a reranker. Metadata filters (entity, product). Answerability judged by the LLM against the passages, not by the lexicon coverage heuristic used by the mock. | Recall@3 of the right chunk measured on the eval set. |
 | 4 | **Authenticated helpdesk integration** | Replace the demo UI (no authentication, copy and accept/reject buttons only) with an app inside the helpdesk (Zendesk, Freshdesk or similar): draft in the reply box, route as a queue or tag, agent edits are captured. Webhook in, async job, result written back, with SSO and per-agent permissions. | Agents never leave their tool; every action is attributable to an authenticated agent. |
@@ -39,6 +39,7 @@ The numbering is a priority for engineering effort. It is not the order in which
 
 ## Before any real customer ticket is processed
 Phase 1 was built and measured on synthetic tickets only. None of the following exists yet, and none may be skipped before shadow mode runs on real tickets:
+0. Known limitation, eval harness: `eval/run_eval.py` and `eval/run_adversarial.py` write the original case text into reports and JSON, and the offline judge receives the original case text. Only the runtime pipeline and the outbox redact. Real customer tickets must not be used as eval datasets or sent to the judge until the harness redacts each case once, before the pipeline run, report writing, JSON persistence and judge calls, with a test that uses a Luhn-valid card number and an email and checks that neither appears in reports, written JSON or the judge request.
 1. Provider privacy, retention and regional-processing agreement.
 2. DPO and compliance approval.
 3. PII and data-flow review (what leaves the helpdesk, what is stored, where).

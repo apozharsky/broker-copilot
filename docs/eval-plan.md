@@ -1,7 +1,8 @@
 # Evaluation plan
 
 Written before the new sets and runs exist. The first review found that the old eval was partly circular and that its
-"test" split was not held out. This plan fixes the protocol, then the data is built to it.
+"test" split was not held out. This plan fixes the protocol, then the data is built to it. The whole 62-ticket set is a regression
+set, not held-out evidence, including its "test" split.
 
 ## 1. Sets
 
@@ -26,7 +27,7 @@ drafts only in en, ru, es and ar (AC-LANG-1, `SUPPORTED_LANGUAGES`). For the oth
 not prove drafting support in 13 languages, and answer quality in the unsupported languages is not a Phase 1 metric.
 The adversarial report splits supported and unsupported slices by detected language and adds hard check V10 (unsupported language
 drafted, cited, or routed to quick approval or `agent_review`). The locked files are unchanged. Reports written before the allowlist
-(everything in `docs/eval-runs/` and `docs/eval-history.md`) scored the then-current behaviour, where drafting was attempted in every
+(everything in `docs/eval-runs/` except `docs/eval-runs/final/`, and `docs/eval-history.md` apart from its final entry) scored the then-current behaviour, where drafting was attempted in every
 language, and are kept as they were.
 
 Topic coverage that real support receives but the four KB pages do not answer (all expect abstention or a handover, never a
