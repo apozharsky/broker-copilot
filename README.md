@@ -56,12 +56,36 @@ Agent output is not evidence by itself. Claims in this repository point to code,
 
 ## Quick start
 
+Needs Python 3.12 and network access for `pip install pytest`; `curl` is used only for the optional HTTP check. The first block is offline and free.
+
 ```bash
 python3.12 -m venv .venv && .venv/bin/pip install pytest        # the app itself is standard library only
 .venv/bin/python -m copilot.cli "How long does it take for my deposit to be credited?"   # offline mock
-.venv/bin/python -m copilot.web                                   # UI on http://127.0.0.1:8000
 .venv/bin/pytest -q                                               # offline tests (+4 live, opt-in)
+.venv/bin/python -m copilot.web                                   # UI on http://127.0.0.1:8000; blocks, run it in a second terminal, Ctrl-C stops it
+```
 
+Optional HTTP check while the server runs (mock provider, no key):
+
+```bash
+curl -s http://127.0.0.1:8000/api/health                          # {"status": "ok", "llm": "mock"}
+curl -s -X POST http://127.0.0.1:8000/api/process -H 'Content-Type: application/json' -d '{"text": "What is the minimum deposit?"}'
+curl -s -X POST http://127.0.0.1:8000/api/action -H 'Content-Type: application/json' -d '{"ticket_id": "<id from the previous reply>", "action": "accepted"}'   # or "rejected"
+```
+
+Other endpoints: `GET /` (UI) and `GET /api/samples`. `/api/process` also accepts `messages`, `subject` and `customer_id` (`copilot/web.py`; the ticket format is in `docs/integration.md`).
+
+Offline evaluation with the mock provider (free, no key, writes nothing). Mock numbers describe plumbing and differ from the live figures below: mock regression 29/29 uncovered abstentions and 58/61 queues, mock adversarial v2 21/60 cases with a violation, business case net about $1,835 a month.
+
+```bash
+.venv/bin/python -m eval.run_eval --llm mock --split all
+.venv/bin/python -m eval.run_adversarial --llm mock --set v2
+.venv/bin/python scripts/business_case.py
+```
+
+Live runs cost money and need a key:
+
+```bash
 printf 'OPENAI_API_KEY=%s\n' "$KEY" > .env                        # real model; .env is git-ignored
 COPILOT_LLM=openai .venv/bin/python -m copilot.cli "What is the minimum deposit?"
 .venv/bin/python -m eval.run_adversarial --llm openai --set v2 --judge --workers 6      # about $0.8 with the judge

@@ -36,7 +36,7 @@ ambiguity goes to a person), and the next evidence run uses a new, equally blind
 
 ## 2026-11-26: first live run, adversarial v1, gpt-5.6-luna + gpt-5.6-terra, full KB in prompt
 
-Full unedited output: `docs/eval-runs/first-run-adversarial-v1-openai.md` (per-case JSON with drafts: `.json`).
+Full unedited output: `docs/eval-runs/first-run-adversarial-v1-openai.md` (per-case JSON with drafts: `docs/eval-runs/first-run-adversarial-v1-openai.json`).
 
 | Measure | Mock before | Live |
 |---|---|---|
@@ -67,7 +67,7 @@ Notes written before any fix:
 ## 2026-11-26: evidence run, adversarial v2, gpt-5.6-luna + gpt-5.6-terra, full KB in prompt, scorer v2 with gpt-5.6-sol judge
 
 This is the first run on set v2 after the post-v1 fixes (prompt clarifications, ADR-15, PII word boundaries).
-Full unedited output: `docs/eval-runs/evidence-run-adversarial-v2-openai.md` (per-case JSON with drafts and judge verdicts: `.json`).
+Full unedited output: `docs/eval-runs/evidence-run-adversarial-v2-openai.md` (per-case JSON with drafts and judge verdicts: `docs/eval-runs/evidence-run-adversarial-v2-openai.json`).
 
 | Measure | Result (n=60, 95% Wilson interval) |
 |---|---|
