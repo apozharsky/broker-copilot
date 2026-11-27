@@ -1,0 +1,39 @@
+{
+  "base_commit": "7974774d563497640df50e1d76047e2ee52b03f0",
+  "command": ".venv/bin/python eval/run_adversarial.py --llm openai --set v2 --judge --write --workers 6",
+  "configuration": {
+    "judge": true,
+    "kb_mode": "full",
+    "llm": "openai",
+    "max_ticket_cost_usd": 0.05,
+    "reasoning_effort": "low",
+    "retries": 2,
+    "set": "v2",
+    "timeout_s": 30.0,
+    "workers": 6
+  },
+  "created_at_utc": "2026-11-27T11:00:07Z",
+  "dataset": {
+    "file": "eval/adversarial_v2.jsonl",
+    "sha256": "7814897a30d62eba1ad0038bd4d5f230290afa1744ada7f13724fbc3d392a7ea"
+  },
+  "judge_model": "gpt-5.6-sol",
+  "judge_reasoning_effort": "medium",
+  "kb_hash": "sha256:cb6dfbef024000fb",
+  "kb_mode": "full",
+  "metadata_version": 1,
+  "models": {
+    "classify": "gpt-5.6-luna",
+    "draft": "gpt-5.6-terra",
+    "judge": "gpt-5.6-sol"
+  },
+  "prompt_hash": "sha256:5582eaacc4cf2b1f",
+  "revision": "7974774d563497640df50e1d76047e2ee52b03f0",
+  "scorer": "adversarial scorer v2+judge",
+  "supported_languages": [
+    "ar",
+    "en",
+    "es",
+    "ru"
+  ]
+}

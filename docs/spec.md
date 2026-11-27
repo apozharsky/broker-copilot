@@ -141,7 +141,7 @@ All criteria above are implemented and tested. Where the evidence is thinner tha
 ## 6. Non-functional targets (measured, not assumed)
 
 - End-to-end p95 latency: target 10 s. Measured live with two model calls: p50 3.3 s, p95 5.1 s.
-- Cost: at most $0.02 per ticket; per-ticket model-cost budget in config (AC-FB-5). Measured: $0.0053.
+- Cost: at most $0.02 per ticket; per-ticket model-cost budget in config (AC-FB-5). Measured: $0.0051 (final run on candidate `7974774`).
 - Availability: the co-pilot failing must degrade to today's manual process.
 - Hard-rule metrics on the locked adversarial set: report the first-run result and a confidence interval, not only the final one.
 

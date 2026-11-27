@@ -1,0 +1,37 @@
+{
+  "base_commit": "7974774d563497640df50e1d76047e2ee52b03f0",
+  "command": ".venv/bin/python eval/run_eval.py --llm openai --split all --write --workers 6",
+  "configuration": {
+    "kb_mode": "full",
+    "llm": "openai",
+    "max_ticket_cost_usd": 0.05,
+    "reasoning_effort": "low",
+    "retries": 2,
+    "split": "all",
+    "timeout_s": 30.0,
+    "workers": 6
+  },
+  "created_at_utc": "2026-11-27T10:59:04Z",
+  "dataset": {
+    "file": "eval/tickets.jsonl",
+    "sha256": "face5995c88d206420fcdae4e7c3a469f5046bd01ec3808dbbb117f5580761c3"
+  },
+  "judge_model": null,
+  "judge_reasoning_effort": null,
+  "kb_hash": "sha256:cb6dfbef024000fb",
+  "kb_mode": "full",
+  "metadata_version": 1,
+  "models": {
+    "classify": "gpt-5.6-luna",
+    "draft": "gpt-5.6-terra"
+  },
+  "prompt_hash": "sha256:5582eaacc4cf2b1f",
+  "revision": "7974774d563497640df50e1d76047e2ee52b03f0",
+  "scorer": "run_eval metrics (regression set)",
+  "supported_languages": [
+    "ar",
+    "en",
+    "es",
+    "ru"
+  ]
+}

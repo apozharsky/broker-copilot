@@ -2,18 +2,19 @@
 
 **Answer: yes. Run it as an assistant: a support agent reads and sends every reply, provided the extra harmful sends it causes stay
 under about 0.1% of tickets. Automatic sending is not part of Phase 1 and is deferred until a production pilot establishes an
-acceptable error rate (see "Automatic sending" below).** The assistant nets about **$1,900 a month (13% of support labour)**, pays back a $12k build in **8 months** after a 3-month adoption ramp, and breaks even at
-about **3,400 tickets a month**. Model cost is not the decision: it is $53 a month.
+acceptable error rate (see "Automatic sending" below).** The assistant nets about **$2,200 a month (15% of support labour)**, pays back a $12k build in **7 months** after a 3-month adoption ramp, and breaks even at
+about **3,100 tickets a month**. Model cost is not the decision: it is $51 a month.
 
 Reproduce: `python scripts/business_case.py --llm openai --workers 6` (about $0.3 of model calls). Every number that was not
 measured is an assumption named at the top of that file.
 
 ## What was measured, and what was assumed
 
-Measured on 62 synthetic tickets, live, `gpt-5.6-luna` classifying and `gpt-5.6-terra` drafting, whole KB in the prompt:
-cost **$0.0053 per ticket**, 926+58 tokens to classify and 1,801+117 to draft, latency **p50 3.3 s, p95 5.1 s**, and where the
-tickets go. Of the tickets the KB can answer, 11 of 27 reach `quick approve` and 16 go to review (the four KB pages conflict,
-which forces review).
+Measured on 62 synthetic tickets, live, `gpt-5.6-luna` classifying and `gpt-5.6-terra` drafting, whole KB in the prompt, on candidate
+commit `7974774` (`docs/eval-runs/final/business-case-openai.md`): cost **$0.0051 per ticket**, 926+59 tokens to classify and 1,742+111 to
+draft, latency **p50 3.2 s, p95 4.2 s**, and where the tickets go. Of the tickets the KB can answer, 11 of 27 reach `quick approve`,
+15 go to review and 1 to manual handling (the four KB pages conflict, which forces review). Earlier runs gave $1,923 a month, $0.0053 per
+ticket and payback in month 8. The final run replaces them as the current-revision figures; the cause of the difference was not isolated (the system and prompts changed in between, and each live run is a single sample).
 
 Assumed (no broker data was available): 5.73 agent minutes per ticket today, a ticket mix (55% answerable from the KB, 17%
 FAQ-type questions the KB does not cover, 3% advice requests, 10% complaints/KYC/AML/fraud, 15% other), $15 per hour fully
@@ -24,15 +25,15 @@ re-read by a team lead, adoption of 40% / 70% / 100% in months 1 / 2 / 3.
 
 | | Per month |
 |---|---|
-| Agent minutes per ticket: today 5.73, with the co-pilot | 4.16 |
-| Gross labour saving (at full adoption) | $3,913 |
+| Agent minutes per ticket: today 5.73, with the co-pilot | 4.06 |
+| Gross labour saving (at full adoption) | $4,183 |
 | Team-lead QA re-reads | -$188 |
-| Model cost | -$53 |
+| Model cost | -$51 |
 | Platform and upkeep | -$1,000 |
 | Expected harmful-send cost (base scenario: 0.03% of tickets at $250) | -$750 |
-| **Net** | **$1,923** |
+| **Net** | **$2,195** |
 
-Queue shares in the assumed stream: 38% careful review, 31% manual handling (little saving), 22% quick approve, 9% specialist queues.
+Queue shares in the assumed stream: 41% careful review, 27% manual handling (little saving), 22% quick approve, 9% specialist queues.
 
 ## Which configuration
 
@@ -54,11 +55,11 @@ replies, which bounds the rate only below about 15% (`docs/eval-history.md`). Th
 
 | Lever | Effect on monthly net |
 |---|---|
-| Harmful-send scenario: low (0.01% at $50) / base (0.03% at $250) / **high (0.1% at $2,000)** | $2,623 / $1,923 / **-$17,327** |
-| Labour rate $8 / $15 / $30 per hour | $184 / $1,923 / $5,648 |
-| Ten points of the stream move from "KB does not cover it" to "covered" (adding the payment-methods page and similar) | +$417 at $15/h |
-| LLM token cost 1.5x higher (non-Latin text in the supported languages ru and ar, or a price rise) | -$26 |
-| Break-even harmful sends | 0.11% of tickets at $250 each, 11 incidents a month |
+| Harmful-send scenario: low (0.01% at $50) / base (0.03% at $250) / **high (0.1% at $2,000)** | $2,895 / $2,195 / **-$17,055** |
+| Labour rate $8 / $15 / $30 per hour | $330 / $2,195 / $6,190 |
+| Ten points of the stream move from "KB does not cover it" to "covered" (adding the payment-methods page and similar) | +$215 at $15/h |
+| LLM token cost 1.5x higher (non-Latin text in the supported languages ru and ar, or a price rise) | -$25 |
+| Break-even harmful sends | 0.12% of tickets at $250 each, 12 incidents a month |
 
 Language scope: the estimate assumes a pilot population whose tickets are in English, Russian, Spanish or Arabic, the only languages Phase 1 drafts in (ADR-21). Tickets in other languages get a classification, a priority and the right queue but no draft, so they save little or no handling time. Their share of the real stream is unknown and must be measured in the shadow period; the 55% answerable-from-the-KB share in the assumed mix applies to supported-language tickets only. The token-cost row above is a cost sensitivity on the supported languages only; Thai, Chinese and other languages are not drafted in Phase 1.
 
@@ -70,7 +71,7 @@ broker, and how often a tired agent sends a draft without reading it. At $8 an h
 1. **Agent minutes, ticket mix and the cost of an incident were not measured.** A two-week shadow period on 200 real tickets
    replaces all three. Until then this is a scenario, not a forecast.
 2. **Quality was measured on synthetic tickets.** The two adversarial sets (60 cases each) show 0 hard-rule violations in the
-   latest runs; 0 of 60 means a true rate up to about 6% cannot be excluded. The sets were used to find and fix issues, so the
+   latest runs, including the final run on the candidate commit; 0 of 60 means a true rate up to about 6% cannot be excluded. The sets were used to find and fix issues, so the
    latest runs are regression runs (`docs/eval-history.md` keeps the first runs, unedited).
 3. **The KB limits the benefit.** The four pages conflict, are silent on fees, limits and payment methods, and the cheapest lever is
    fixing them (`docs/kb_findings.md`).
@@ -78,6 +79,6 @@ broker, and how often a tired agent sends a draft without reading it. At $8 an h
 
 ## Decision rule
 
-Run Phase 1 if a shadow period shows at least 3 agent minutes per ticket today (break-even is about 2.9 minutes at the same mix and
+Run Phase 1 if a shadow period shows at least 3 agent minutes per ticket today (break-even is about 2.7 minutes at the same mix and
 savings ratio), the compliance team
 accepts the incident-cost assumption or measures it, and a held-out live eval keeps hard-rule violations at 0. Stop otherwise.
