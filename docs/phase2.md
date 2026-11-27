@@ -57,7 +57,7 @@ Not built and not planned for the rollout above. It would be considered only aft
 - every factual claim is checked against its cited passage by a method calibrated against human labels;
 - no sensitive, complaint, KYC/AML, fraud, trading-advice, prompt-injection, personal-data, partial-answer, KB-conflict, KB-gap or unsupported ticket, and no multi-message thread, can take this path;
 - a per-intent kill switch and an append-only audit trail exist, and a person re-reads a random sample of what was sent;
-- the measured wrong-reply rate is below the break-even of `docs/business_case.md` (about 0.1% at $250 per incident), with about 3,000 reviewed error-free candidate replies for that intent after a shadow period;
+- the measured wrong-reply rate is below the break-even computed from measured inputs (the illustrative scenario in `docs/business_case_details.md` gives about 0.1% at a placeholder $250 per incident; the real figure needs the broker's cost of a wrong reply), with about 3,000 reviewed error-free candidate replies for that intent after a shadow period;
 - helpdesk sends are idempotent, monitored and can be rolled back.
 ## Metrics to watch
 

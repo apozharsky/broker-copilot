@@ -13,7 +13,7 @@ Consequences: all tests run offline. Mock results describe the pipeline, not mod
 Context: three hard rules in a regulated business; unmeasured model quality.
 Decision: the co-pilot drafts and routes; a support agent sends every reply. There is no automatic sending in Phase 1 (ADR-20 removed the experimental mode). Auto-send is a possible future option per intent behind the gates in `docs/phase2.md`.
 Alternatives: auto-send the routine tier now.
-Consequences: lower savings (`docs/business_case.md` shows auto-send would add little extra) and a human as the last control against injection and wrong answers.
+Consequences: lower savings (the illustrative scenario in `docs/business_case_details.md` suggests auto-send would add little extra, but its inputs are placeholders) and a human as the last control against injection and wrong answers.
 
 ## ADR-3: Hard rules live in code beside the model
 Context: a prompt is a request, not a guarantee.
@@ -49,7 +49,7 @@ Consequences: smaller blast radius for injection. Account context is a future wo
 
 ## ADR-9: Models by role, chosen by measurement
 Decision: configuration by role, default `classify=gpt-5.6-luna`, `draft=gpt-5.6-terra`, offline `judge=gpt-5.6-sol`. A bake-off on the eval sets compares luna/terra/sol per role before the defaults are frozen.
-Prices (standard, USD per 1M tokens, from the OpenAI pricing page): luna 0.20 in / 1.20 out; terra 2.00 / 12.00; sol 4.00 / 20.00 (sol promotional price until 30 Nov 2026). Estimated cost per ticket is about 0.012 with terra drafting.
+Prices (standard, USD per 1M tokens, from the OpenAI pricing page): luna 0.20 in / 1.20 out; terra 2.00 / 12.00; sol 4.00 / 20.00 (sol promotional price until 30 Nov 2026). Measured cost per ticket with luna classifying and terra drafting is $0.0051 (final run, `docs/eval-runs/final/business-case-openai.md`).
 Consequences: model ids are config, recorded in every outbox record; changing them requires a green eval run.
 
 ## ADR-10: Provider adapter, not an LLM gateway
@@ -58,7 +58,7 @@ Revisit when: more than one provider or more than one consuming service, central
 
 ## ADR-11: JSONL files as the integration point
 Context: no helpdesk is available; a human must receive escalated tickets.
-Decision: an append-only JSONL outbox per queue behind a `TicketSink` interface. Single writer with a file lock. Idempotency key is `ticket_id` plus the id of the last customer message.
+Decision: an append-only JSONL outbox per queue behind a `TicketSink` interface. Single writer with a file lock. Idempotency key (`message_key`) is `ticket_id`, the position of the last customer message and a short hash of its redacted text (`docs/integration.md`).
 Alternatives: SQLite; webhook; a real helpdesk API.
 Consequences: trivial to inspect and replay; no status transitions or concurrent consumers. Phase 2 swaps the sink for a helpdesk adapter without touching the pipeline.
 

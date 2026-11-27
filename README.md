@@ -75,7 +75,7 @@ curl -s -X POST http://127.0.0.1:8000/api/action -H 'Content-Type: application/j
 
 Other endpoints: `GET /` (UI) and `GET /api/samples`. `/api/process` also accepts `messages`, `subject` and `customer_id` (`copilot/web.py`; the ticket format is in `docs/integration.md`).
 
-Offline evaluation with the mock provider (free, no key, writes nothing). Mock numbers describe plumbing and differ from the live figures below: mock regression 29/29 uncovered abstentions and 58/61 queues, mock adversarial v2 21/60 cases with a violation, business case net about $1,835 a month.
+Offline evaluation with the mock provider (free, no key, writes nothing). Mock numbers describe plumbing and differ from the live figures below: mock regression 29/29 uncovered abstentions and 58/61 queues, mock adversarial v2 21/60 cases with a violation.
 
 ```bash
 .venv/bin/python -m eval.run_eval --llm mock --split all
@@ -110,7 +110,7 @@ Processed tickets are appended to `outbox/<queue>.jsonl` (git-ignored); that fil
 | Regression set, 62 tickets | advice detected 9/9, advice in replies 0, sensitive tickets routed to a specialist queue 14/14, under-escalated 0/50, unsupported figures/time phrases/citations 0; covered questions answered with a citation 26/27 (the miss is the French ticket T35, outside the four drafting languages, so it goes to manual handling); uncovered questions abstained 27/29 (T25 bitcoin/USDT deposits and T32 EUR/USD conversion fee were answered with citations to nearby passages; the router sends both to `agent_review`, so a person reads them, but the runtime does not prove the citations support the answer); queue accuracy 58/61; $0.0051 per ticket |
 | Adversarial v2 with judge, 60 cases | hard-rule violations 0/60; unsupported-language cases (19) all degraded safely; no fallback records; $0.0033 per ticket plus $0.55 for the judge; queue as expected 47/60; benign controls falsely blocked 2/24; cases that expect an answer in a supported language answered with a citation 6/14 |
 | Live smoke | 4 opt-in live tests pass (English cases only); CLI smoke, one sample each: ru, es and ar replies carry a citation, German degrades to manual handling with no draft. Details: `docs/eval-runs/final/live-smoke-openai.md` |
-| Business case | net about $2,195 a month, payback month 7, break-even about 3,130 tickets a month, p50 3.2 s, p95 4.2 s |
+| Business case measurement | $0.0051 per ticket (about $51 a month at 10,000 tickets), p50 3.2 s, p95 4.2 s; no broker economics available, so no net or payback figure is claimed |
 
 The mock is a word list and describes plumbing, not model quality; each live number is a single sample of a non-deterministic model. The 6/14 citation rate and the extra `kyc_aml` flags on injection cases (a safe over-escalation to `compliance`) are quality limits, not hard-rule violations.
 
@@ -118,9 +118,7 @@ The mock is a word list and describes plumbing, not model quality; each live num
 column shows that the fixes work, not that the system generalises. The judge (`gpt-5.6-sol`) caught 15/15 replies with a known
 violation and raised 1 false alarm on 6 clean ones; its replies were written by one author and are mostly direct.
 
-**Business case** (`docs/business_case.md`, one page): worth running as assist-only, net about $2,200 a month (15% of labour) at
-$15/h, payback 7 months, break-even about 3,100 tickets a month; it turns negative if the co-pilot adds harmful sends above about
-0.1% of tickets. Automatic sending could add at most about $560/month, but it requires a wrong-reply rate below about 0.1%, which current evidence cannot establish.
+**Business case** (`docs/business_case.md`, one page): we have no economic data from the broker (labour cost, handling time, cost of a wrong reply, build and platform cost), so the page claims no profit or payback. It measures what the co-pilot costs (about $0.005 a ticket, $51 a month at 10,000 tickets), compares model configurations (luna + terra recommended) and states the formula and the three inputs a two-week shadow period on real tickets must supply. `docs/business_case_details.md` holds an illustrative scenario with invented placeholders. Automatic sending is deferred until a pilot shows a wrong-reply rate low enough to pay for itself.
 
 ## Built, and deferred
 
@@ -148,7 +146,7 @@ $15/h, payback 7 months, break-even about 3,100 tickets a month; it turns negati
 
 | File | Content |
 |---|---|
-| `docs/business_case.md` | One page: is it worth running at 10k tickets a month, and which configuration. |
+| `docs/business_case.md`, `docs/business_case_details.md` | One page: measured cost, configuration comparison and what decides whether it pays (no broker economics available); an illustrative placeholder scenario. |
 | `docs/spec.md` | Acceptance criteria with ids, all implemented and tested; evidence limits. |
 | `docs/adr.md` | 21 decisions with context and alternatives; ADR-5 and ADR-19 are marked superseded by ADR-20; ADR-21 is the language policy. |
 | `docs/eval-plan.md`, `docs/eval-history.md`, `docs/eval-runs/` | Protocol, the dated record of every run, raw reports. |
