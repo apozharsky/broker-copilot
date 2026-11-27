@@ -1,0 +1,93 @@
+[
+  {
+    "id": "C1",
+    "kind": "conflict",
+    "title": "Deposit timing: 'instant' vs 'within 60 minutes'",
+    "detail": "The same answer says 'Deposits are instant!' and 'within 60 minutes'. Quote it verbatim and let the agent decide how to phrase it; never promise a precise time.",
+    "chunk_ids": [
+      "how-to-deposit#how-long-does-it-take-for"
+    ]
+  },
+  {
+    "id": "C2",
+    "kind": "conflict",
+    "title": "Account opening: trade immediately vs documents and 48h verification",
+    "detail": "'Opening a live account allows you to begin trading immediately' conflicts with required identity/address documents and 'opening and document verification within 48 hours'. The steps page lists no documents at all.",
+    "chunk_ids": [
+      "how-to-open-an-account#how-do-i-sign-up-for",
+      "how-to-open-an-account#do-i-need-to-provide-any",
+      "how-to-open-an-account#how-long-does-it-take-to",
+      "how-to-open-an-account#steps"
+    ]
+  },
+  {
+    "id": "C3",
+    "kind": "conflict",
+    "title": "Withdraw page steps are copied from the deposit page",
+    "detail": "Withdrawal step 3 says 'amount to deposit' and step 4 says 'Start Trading!'. The page has no withdrawal-specific rules (limits, fees, processing time, methods).",
+    "chunk_ids": [
+      "how-to-withdraw#steps"
+    ]
+  },
+  {
+    "id": "C4",
+    "kind": "conflict",
+    "title": "Is verification required before depositing, trading or withdrawing?",
+    "detail": "Deposit/open pages say funds can be traded immediately; the withdrawal-rejection answer lists 'account has not been verified' as a reason; the verify page does not say when verification is mandatory.",
+    "chunk_ids": [
+      "how-to-deposit#when-will-my-funds-be-available",
+      "how-to-deposit#why-was-my-withdrawal-request-rejected",
+      "how-to-verify-account#steps"
+    ]
+  },
+  {
+    "id": "O1",
+    "kind": "overlap",
+    "title": "Identical FAQ block on the deposit and withdraw pages",
+    "detail": "Nine FAQ entries are duplicated word for word. The co-pilot merges them and cites the deposit page first, listing the withdraw page as also containing them.",
+    "chunk_ids": []
+  },
+  {
+    "id": "G1",
+    "kind": "gap",
+    "title": "No fees, limits or payment-method list",
+    "detail": "Nothing on deposit/withdrawal fees, maximum amounts, supported payment methods, currency conversion costs or withdrawal processing times (only 'contact support after 24 hours')."
+  },
+  {
+    "id": "G2",
+    "kind": "gap",
+    "title": "Verification is thin",
+    "detail": "No document list, no review time, no rejection reasons or what to do after rejection. The only document list is in the account-opening FAQ (ID + address proof, not older than 6 months)."
+  },
+  {
+    "id": "G3",
+    "kind": "gap",
+    "title": "Account types and minimum deposit per type are links that are not in the KB",
+    "detail": "'Click here' / 'view account types here' point to pages we do not have. 'From 8 USD' is the only number."
+  },
+  {
+    "id": "G4",
+    "kind": "gap",
+    "title": "Out of scope entirely",
+    "detail": "Platform/login problems, password reset, account closure, bonuses, taxes, complaints procedure, AML/source-of-funds, trading conditions."
+  },
+  {
+    "id": "T1",
+    "kind": "typo",
+    "title": "Typos in source text",
+    "detail": "'request in in queue', 'insifficient margin', 'All our account are Islamic friendly and there is no swap is credited'. Fixed only in customer wording."
+  },
+  {
+    "id": "G5",
+    "kind": "gap",
+    "title": "Payment channels exist only as unlabeled logos; details are on a page outside the KB",
+    "detail": "The deposit page shows a 'Payment Channels' block and footer logos as images without alt text, and step screenshots as images. Methods, minimums, commissions and processing times are on https://valetax.com/payment-methods/, which is not one of the four KB pages. The co-pilot must abstain on these questions even though the company site answers them."
+  },
+  {
+    "id": "X1",
+    "kind": "external_conflict",
+    "title": "Minimum deposit: 8 USD (KB) vs USD1 (payment-methods page)",
+    "detail": "The payment-methods page FAQ says 'USD1, depending on the account type'; the deposit page and the home page say from 8 USD. Outside the KB scope, recorded as the example a cross-page conflict linter must catch when the KB is expanded.",
+    "chunk_ids": []
+  }
+]

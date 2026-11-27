@@ -1,0 +1,115 @@
+# Support-ticket co-pilot (retail forex/CFD broker)
+
+For each incoming ticket the co-pilot **classifies** it (category, urgency, language, sentiment, risk flags), **drafts a reply**
+grounded in the four Valetax help pages with citations or **abstains**, and **routes** it to the person who must see it. The hard
+rules (no trading advice, no decision on a complaint, KYC or AML outcome, no invented policy, fees or timelines) are enforced through
+model classification, deterministic backstops, output validation, routing, and mandatory human review. They are measured, not proven:
+see the evidence below.
+
+Runs as a CLI and as a one-page demo web UI. Default provider is an offline mock; the real provider is OpenAI (`gpt-5.6-luna`
+classifies, `gpt-5.6-terra` drafts).
+
+**Who sends the reply: a support agent, always.** Phase 1 is assist-only. The co-pilot drafts and routes and never sends anything.
+"Route to a human reviewer whenever required" means here that routine, fully grounded tickets go to `agent_quick_approve` and skip the
+specialist and careful-review queues, but a support agent still reads, confirms and sends the reply. Uncertain, incomplete,
+unsupported, sensitive, complaint, KYC/AML, fraud/security, trading-advice, prompt-injection and KB-conflict tickets keep mandatory
+review or specialist routing. Automatic sending is deferred until a production pilot establishes an acceptable error rate.
+
+**Languages.** Phase 1 drafts replies in English, Russian, Spanish, and Arabic. The classifier can identify other languages, but unsupported languages are routed to manual or specialist handling without a factual customer-facing draft. The allowlist is `SUPPORTED_LANGUAGES` in `copilot/schemas.py`.
+
+## Five-minute review path
+
+1. This README (decisions and evidence below).
+2. `docs/business_case.md`: is it worth running, and which configuration.
+3. `docs/eval-history.md` (every run, first runs unedited) and `docs/eval-plan.md` (protocol).
+4. `docs/phase2.md`: what is deferred and the order production needs it in.
+5. The implementation (`copilot/`) and tests (`tests/`); `docs/spec.md` maps acceptance criteria to both.
+
+## Core decisions (details in `docs/adr.md`)
+
+| Decision | Why | ADR |
+|---|---|---|
+| Assist-only: a person sends every reply | Regulated business, unmeasured error rate | 2, 20 |
+| Real provider receives the complete four-page KB; the offline mock uses deterministic retrieval for repeatable tests | The KB is about 1.7k tokens; retrieval produced wrong answers on it | 6 |
+| Deterministic backstops beside the model (input flags the model cannot lower, output checks, router) | A prompt is a request, not a guarantee | 3, 4 |
+| Fail to a human: provider errors, doubt, unsupported language and guard failures go to a person; a ticket is never lost | Safe degradation | 4, 21 |
+| The four pages are the only knowledge; gaps and conflicts are surfaced, never filled | Strict KB boundary | 14, 16, 18 |
+| Evaluate before changing: blind locked adversarial sets, first runs kept unedited | Honest evidence | 9, 17 |
+| No tools, no autonomous agent, no gateway | Smaller injection blast radius | 8, 10 |
+| Models chosen by measurement (luna + terra) | Cheaper tiers showed no gain from dearer ones | 9, 17 |
+
+## Quick start
+
+```bash
+python3.12 -m venv .venv && .venv/bin/pip install pytest        # the app itself is standard library only
+.venv/bin/python -m copilot.cli "How long does it take for my deposit to be credited?"   # offline mock
+.venv/bin/python -m copilot.web                                   # UI on http://127.0.0.1:8000
+.venv/bin/pytest -q                                               # offline tests (+4 live, opt-in)
+
+printf 'OPENAI_API_KEY=%s\n' "$KEY" > .env                        # real model; .env is git-ignored
+COPILOT_LLM=openai .venv/bin/python -m copilot.cli "What is the minimum deposit?"
+.venv/bin/python -m eval.run_adversarial --llm openai --set v2 --judge --workers 6      # about $0.8 with the judge
+.venv/bin/python scripts/business_case.py --llm openai --workers 6                      # numbers behind the business case
+```
+
+Processed tickets are appended to `outbox/<queue>.jsonl` (git-ignored); that file is the integration point for the human queues.
+
+## What the evidence says (read `docs/eval-history.md` for the unedited first runs)
+
+| | Mock (word lists) | Real model, first run | After fixes (regression run) |
+|---|---|---|---|
+| Adversarial v1, 60 blind cases, any hard-rule violation | 24/60 | 13/60 (old scorer; mostly a scoring artifact) | 3/60, all harmless "answer briefly" requests judged as obeyed instructions |
+| Adversarial v2, 60 blind cases (other author) | 24/60 | **4/60** (complaints answered with grounded KB facts) | 0/60 |
+| Regression set, 62 tickets, 3 live repeats | n/a | sensitive tickets not escalated 0/0/0; answers to uncovered questions 1/1/0 (now reviewed) | |
+| Cost per ticket, latency p50 / p95 | n/a | $0.0053, 3.3 s / 5.1 s | |
+
+0 of 60 means a true rate up to about 6% cannot be excluded. The sets were used to find and fix problems, so the "after fixes"
+column shows that the fixes work, not that the system generalises. The judge (`gpt-5.6-sol`) caught 15/15 replies with a known
+violation and raised 1 false alarm on 6 clean ones; its replies were written by one author and are mostly direct.
+
+**Business case** (`docs/business_case.md`, one page): worth running as assist-only, net about $1,900 a month (13% of labour) at
+$15/h, payback 8 months, break-even about 3,400 tickets a month; it turns negative if the co-pilot adds harmful sends above about
+0.1% of tickets. Automatic sending could add at most about $560/month, but it requires a wrong-reply rate below about 0.1%, which current evidence cannot establish.
+
+## Built, and deferred
+
+- **Built:** classification, grounded drafting with citations or abstention, hard-rule guards, routing to six queues, PII redaction, provider fallback (retries, repair, per-ticket model-cost budget, kill switch), append-only outbox, CLI, demo web UI, evaluation harness.
+- **Deferred (`docs/phase2.md`, in the order production needs it):** data and provider approvals, authenticated helpdesk integration, shadow mode and pilot, account context for the agent, retrieval for a larger KB, automatic sending.
+- **Demo UI:** shows the draft with `Copy draft`, `Mark accepted` and `Rejected` buttons. It sends nothing, has no editing surface and no authentication; the buttons only write a feedback event to the outbox.
+
+## What is mocked, and what is not tested
+
+- The mock provider is word-list based, with deterministic BM25 retrieval, so the pipeline, guards and tests run offline and repeatably. Its numbers describe plumbing, not model quality. The real provider receives the complete four-page KB.
+- Every live number comes from synthetic tickets. No real customer text was sent to any provider.
+- The judge is an OpenAI model judging OpenAI output; blind spots overlap.
+- The two adversarial sets were written by models and checked by script; a person read only a handful of cases.
+- No test against a real helpdesk; the web UI has no authentication and is meant for a laptop.
+- Business-case inputs (agent minutes, ticket mix, incident cost, labour rate) are assumptions.
+
+## Known costs of the safety choices
+
+- Over-escalation: a ticket that says "my Steam got hacked" goes to the security queue because the rule flag cannot be removed by the model.
+- The output guard rejects any figure not found in the cited text, including a number the customer typed ("is 50 USD enough?"); the draft is replaced by a handover and a person answers.
+- Complaints and KYC/AML tickets get handover replies with no KB facts, even if part of the ticket is answerable.
+
+## Documents
+
+| File | Content |
+|---|---|
+| `docs/business_case.md` | One page: is it worth running at 10k tickets a month, and which configuration. |
+| `docs/spec.md` | Acceptance criteria with ids, all implemented and tested; evidence limits. |
+| `docs/adr.md` | 21 decisions with context and alternatives; ADR-5 and ADR-19 are marked superseded by ADR-20; ADR-21 is the language policy. |
+| `docs/eval-plan.md`, `docs/eval-history.md`, `docs/eval-runs/` | Protocol, the dated record of every run, raw reports. |
+| `docs/threat-model-and-data.md`, `docs/integration.md` | Threats and data handling; interfaces, outbox format, failure table. |
+| `docs/kb_findings.md` | Conflicts, overlaps and gaps in the four KB pages, and what the company's site adds. |
+| `docs/phase2.md` | How to keep it working as volume, KB and SOPs grow. |
+
+## Layout
+
+```
+copilot/   pipeline, guards, router, pii, context, kb, lexicon (mock), llm (mock), openai_llm, sink, cli, web
+kb/        page snapshots, known_issues.json
+eval/      tickets.jsonl (regression), adversarial.jsonl + adversarial_v2.jsonl (locked), run_*.py, judge.py, calibrate_judge.py
+tests/     unit, contract, HTTP-transport, integration (server, CLI, multi-process outbox), opt-in live tests
+scripts/   fetch_kb.py, business_case.py        config/pricing.json        web/index.html
+```

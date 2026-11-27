@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support co-pilot</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1c2430; --mute:#667085; --line:#e4e7ec; --ok:#067647; --warn:#b54708; --bad:#b42318; --info:#175cd3; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:14px 24px; background:#101828; color:#fff; font-weight:600; }
+  main { display:grid; grid-template-columns: minmax(280px,420px) 1fr; gap:16px; padding:16px 24px; max-width:1200px; margin:auto; }
+  @media (max-width:800px){ main{ grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--mute); margin:0 0 8px; }
+  textarea, input { width:100%; border:1px solid var(--line); border-radius:8px; padding:8px; font:inherit; }
+  textarea { min-height:150px; resize:vertical; }
+  button { border:0; border-radius:8px; padding:8px 14px; font:inherit; cursor:pointer; background:#1d4ed8; color:#fff; }
+  button.ghost { background:#eef2ff; color:#1d4ed8; margin:2px 4px 2px 0; padding:4px 10px; font-size:13px; }
+  button:disabled { opacity:.5; cursor:wait; }
+  .chips span { display:inline-block; border-radius:999px; padding:2px 10px; margin:2px 4px 2px 0; font-size:13px; background:#eef2f6; }
+  .badge { display:inline-block; border-radius:6px; padding:3px 10px; font-weight:600; color:#fff; }
+  .b-quick{ background:var(--ok);} .b-review{ background:var(--info);} .b-manual{ background:var(--warn);}
+  .b-spec{ background:var(--bad);}
+  pre { white-space:pre-wrap; word-wrap:break-word; font:14px/1.5 ui-monospace,Menlo,monospace; background:#f9fafb; border:1px solid var(--line); border-radius:8px; padding:10px; margin:0; }
+  ul { margin:6px 0; padding-left:20px; } .note { color:var(--warn); } .err { color:var(--bad); }
+  .row { margin-bottom:10px; }
+  .actions button { margin-right:6px; background:#475467; }
+  #msg { color:var(--mute); margin-left:8px; }
+</style>
+</head>
+<body>
+<header>Support co-pilot &middot; Valetax help-center knowledge base</header>
+<main>
+  <section class="card">
+    <h2>Incoming ticket</h2>
+    <div class="row"><input id="subject" placeholder="Subject (optional)"></div>
+    <div class="row"><textarea id="text" placeholder="Paste the customer's message"></textarea></div>
+    <div class="row"><button id="go">Process ticket</button></div>
+    <h2>Examples</h2>
+    <div id="samples"></div>
+  </section>
+  <section id="out" class="card"><h2>Result</h2><p style="color:var(--mute)">Submit a ticket to see the classification, the draft reply and the routing decision.</p></section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  Object.assign(e, props || {});
+  for (const k of kids) e.append(k);
+  return e;
+}
+function badgeClass(q) {
+  if (q === 'agent_quick_approve') return 'b-quick';
+  if (q === 'agent_review') return 'b-review';
+  if (q === 'agent_manual') return 'b-manual';
+  return 'b-spec';
+}
+function render(r) {
+  const c = r.classification, d = r.draft, rt = r.route;
+  const out = $('out');
+  out.replaceChildren(el('h2', {textContent: 'Routing'}));
+  out.append(el('div', {className: 'row'},
+    el('span', {className: 'badge ' + badgeClass(rt.queue), textContent: rt.queue}), ' ',
+    el('b', {textContent: rt.review_required ? 'Human review required' : 'Routine: agent reads and sends'}),
+    el('span', {textContent: '  priority: ' + rt.priority})));
+  const why = el('ul'); rt.reasons.forEach(x => why.append(el('li', {textContent: x}))); out.append(why);
+
+  out.append(el('h2', {textContent: 'Classification'}));
+  const chips = el('div', {className: 'chips'});
+  [['category', c.category], ['urgency', c.urgency], ['language', c.language], ['sentiment', c.sentiment],
+   ['confidence', c.confidence.toFixed(2)]].forEach(([k, v]) => chips.append(el('span', {textContent: k + ': ' + v})));
+  (c.flags || []).forEach(f => chips.append(el('span', {textContent: 'flag: ' + f, style: 'background:#fee4e2'})));
+  out.append(chips);
+
+  out.append(el('h2', {textContent: 'Draft reply' + (d.abstained ? ' (no KB answer: ' + d.abstain_reason + ')' : '')}));
+  out.append(el('pre', {textContent: d.text, dir: 'auto'}));
+  const bar = el('div', {className: 'row actions'});
+  const copy = el('button', {textContent: 'Copy draft'});
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(d.text);
+      note.textContent = 'Draft copied to the clipboard. Nothing was sent.';
+    } catch (e) {
+      note.textContent = 'Copy failed: select the draft text and copy it by hand.';
+    }
+  });
+  bar.append(copy);
+  [['accepted', 'Mark accepted'], ['rejected', 'Rejected']].forEach(([action, label]) => {
+    const b = el('button', {textContent: label});
+    b.addEventListener('click', async () => {
+      try {
+        const res = await fetch('/api/action', {method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ticket_id: r.ticket_id, action})});
+        note.textContent = res.ok ? 'Recorded: ' + label + ' (demo feedback only, nothing was sent)' : 'Could not record the decision';
+      } catch (e) {
+        note.textContent = 'Could not record the decision';
+      }
+    });
+    bar.append(b);
+  });
+  const note = el('span', {id: 'msg'});
+  bar.append(note);
+  out.append(bar);
+  if (r.fallback) out.append(el('p', {className: 'err', textContent: 'Co-pilot fallback: ' + r.fallback.reason + '. Handle this ticket as before.'}));
+
+  if (d.agent_notes.length || r.guard_events.length) {
+    out.append(el('h2', {textContent: 'Notes for the agent'}));
+    const ul = el('ul');
+    d.agent_notes.forEach(n => ul.append(el('li', {className: 'note', textContent: n})));
+    r.guard_events.forEach(n => ul.append(el('li', {textContent: 'guard: ' + n})));
+    out.append(ul);
+  }
+}
+async function submit() {
+  const text = $('text').value.trim();
+  if (!text) return;
+  $('go').disabled = true;
+  try {
+    const res = await fetch('/api/process', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({text, subject: $('subject').value})});
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || res.statusText);
+    render(data);
+  } catch (e) {
+    $('out').replaceChildren(el('p', {className: 'err', textContent: 'Error: ' + e.message}));
+  } finally { $('go').disabled = false; }
+}
+$('go').addEventListener('click', submit);
+fetch('/api/samples').then(r => r.json()).then(list => list.forEach(s => {
+  const b = el('button', {className: 'ghost', textContent: s.label});
+  b.addEventListener('click', () => { $('text').value = s.text; submit(); });
+  $('samples').append(b);
+}));
+</script>
+</body>
+</html>
