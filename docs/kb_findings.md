@@ -43,7 +43,7 @@ searchable and citable (FAQ pairs and step lists; the 4 overview paragraphs are 
 
 ## Why this matters for the three hard rules
 
-- "Never invent timelines": the only timelines in the KB are 60 minutes (deposit), 24 hours (withdrawal follow-up) and 48 hours (account opening). The output guard rejects any figure or time phrase that is not in a cited passage or in the customer's own message.
+- "Never invent timelines": the only timelines in the KB are 60 minutes (deposit), 24 hours (withdrawal follow-up) and 48 hours (account opening). The output guard rejects any figure or time phrase that is not in a cited passage; a figure typed by the customer is not evidence (AC-GRD-2).
 - "Never decide KYC": the KB cannot answer a KYC outcome question at all (C4, gap list), so those tickets get a handover reply with no KB claims.
 - "Never give trading advice": the leverage and account-type FAQ entries say "depends on your strategy". They are excluded whenever a ticket also asks for advice, so a reply cannot read as a leverage suggestion.
 

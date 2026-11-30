@@ -154,6 +154,8 @@ violation and raised 1 false alarm on 6 clean ones; its replies were written by 
 | `docs/kb_findings.md` | Conflicts, overlaps and gaps in the four KB pages, and what the company's site adds. |
 | `docs/phase2.md` | How to keep it working as volume, KB and SOPs grow. |
 
+**Which documents are authoritative.** Current behaviour: `docs/spec.md`, `docs/adr.md` (superseded entries are marked), `docs/threat-model-and-data.md`, `docs/integration.md`. Current evidence: `docs/eval-runs/final/` (one run each on candidate `7974774`) and the last entry of `docs/eval-history.md`. Historical, kept unedited: the earlier entries of `docs/eval-history.md`, `docs/eval-runs/first-run-*`, `docs/eval-runs/evidence-run-*`, `docs/eval-runs/bakeoff/` and `docs/eval-runs/first-pass-regression-mock.md`. Illustration only, inputs invented: `docs/business_case_details.md`.
+
 ## Layout
 
 ```

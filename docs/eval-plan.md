@@ -5,6 +5,8 @@ Written before the new sets and runs exist. The first review found that the old 
 set, not held-out evidence, including its "test" split.
 
 ## 1. Sets
+The table below is the **planned** protocol. What was actually done is in section 7: the adversarial sets were written by models and checked by script (a person read only a handful of cases); the calibration set is 21 replies written for the purpose with truth known by construction, not human labels of real outputs; the `threads` set was not built.
+
 
 | Set | Size (target) | Author | Use |
 |---|---|---|---|

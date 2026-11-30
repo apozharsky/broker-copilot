@@ -1,3 +1,5 @@
+> **Provenance.** Only the tokens, cost per ticket, latency and the routing of the 62 synthetic tickets in this file are measured. Every other figure below (net per month, payback, break-even volume, labour rate, handling minutes, ticket mix, QA load, platform and build cost, cost and rate of harmful sends) is arithmetic on invented placeholders. No broker economics were available. Do not quote them as results; the decision page is `docs/business_case.md`.
+
 ## Run metadata
 - Revision: 7974774d563497640df50e1d76047e2ee52b03f0 (base commit 7974774d563497640df50e1d76047e2ee52b03f0)
 - Timestamp (UTC): 2026-11-27T11:00:44Z
